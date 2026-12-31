@@ -1,4 +1,3 @@
-
 package com.hrportal.service;
 
 import java.util.List;
@@ -17,9 +16,12 @@ import com.hrportal.repository.HrUserRepository;
 @Service
 public class HrAdminService {
 
+    private final NotificationService notifications;
+
     private final HrUserRepository hrUserRepository;
 
-    public HrAdminService(HrUserRepository hrUserRepository) {
+    public HrAdminService(HrUserRepository hrUserRepository, NotificationService notifications) {
+        this.notifications = notifications;
         this.hrUserRepository = hrUserRepository;
     }
 
@@ -81,6 +83,8 @@ public class HrAdminService {
         hr.setStatus(newStatus);
 
         HrUser savedHr = hrUserRepository.save(hr);
+        notifications.createNotification(savedHr.getEmail(), "HR", "HR Registration " + newStatus,
+                "Your HR registration is " + newStatus + ". Please log in to view your status.", "HR_REGISTRATION");
 
         String message = newStatus.equals("APPROVED")
                 ? "HR application approved successfully."
@@ -174,3 +178,4 @@ public class HrAdminService {
         return "HR account reactivated successfully.";
     }
 }
+

@@ -17,9 +17,12 @@ import com.hrportal.repository.EmployeeRepository;
 @Service
 public class EmployeeService {
 
+    private final NotificationService notifications;
+
     private final EmployeeRepository employeeRepository;
 
-    public EmployeeService(EmployeeRepository employeeRepository) {
+    public EmployeeService(EmployeeRepository employeeRepository, NotificationService notifications) {
+        this.notifications = notifications;
         this.employeeRepository = employeeRepository;
     }
 
@@ -54,6 +57,9 @@ public class EmployeeService {
         employee.setStatus("ACTIVE");
 
         Employee savedEmployee = employeeRepository.save(employee);
+        notifications.createNotification(savedEmployee.getEmail(), "EMPLOYEE", "Welcome to HR Portal",
+                "Your employee record has been created. Your employee code is " + savedEmployee.getEmployeeCode()
+                + ". Visit the Employee Activation page, enter this code and your registered email, and verify the OTP.", "ONBOARDING");
 
         return mapToResponse(savedEmployee);
     }
@@ -299,3 +305,4 @@ public class EmployeeService {
         );
     }
 }
+

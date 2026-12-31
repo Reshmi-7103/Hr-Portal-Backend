@@ -88,7 +88,7 @@ public class JobService {
     @Transactional(readOnly = true)
     public List<JobResponse> getAllJobs() {
 
-        return jobRepository.findByStatus("OPEN")
+        return jobRepository.findByStatusAndApplicationDeadlineGreaterThanEqual("OPEN", LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")))
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
@@ -118,6 +118,10 @@ public class JobService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("Job not found."));
 
+        if (!"OPEN".equals(job.getStatus()) || job.getApplicationDeadline() == null
+                || job.getApplicationDeadline().isBefore(LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")))) {
+            throw new IllegalArgumentException("This job is no longer accepting applications.");
+        }
         return mapToResponse(job);
     }
 
@@ -208,7 +212,7 @@ public class JobService {
         return jobRepository
                 .findByJobTitleContainingIgnoreCase(keyword.trim())
                 .stream()
-                .filter(job -> "OPEN".equals(job.getStatus()))
+                .filter(job -> "OPEN".equals(job.getStatus()) && job.getApplicationDeadline() != null && !job.getApplicationDeadline().isBefore(LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))))
                 .map(this::mapToResponse)
                 .toList();
     }
@@ -227,7 +231,7 @@ public class JobService {
         return jobRepository
                 .findByDepartmentIgnoreCase(department.trim())
                 .stream()
-                .filter(job -> "OPEN".equals(job.getStatus()))
+                .filter(job -> "OPEN".equals(job.getStatus()) && job.getApplicationDeadline() != null && !job.getApplicationDeadline().isBefore(LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))))
                 .map(this::mapToResponse)
                 .toList();
     }
@@ -247,7 +251,7 @@ public class JobService {
         return jobRepository
                 .findByEmploymentTypeIgnoreCase(employmentType.trim())
                 .stream()
-                .filter(job -> "OPEN".equals(job.getStatus()))
+                .filter(job -> "OPEN".equals(job.getStatus()) && job.getApplicationDeadline() != null && !job.getApplicationDeadline().isBefore(LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))))
                 .map(this::mapToResponse)
                 .toList();
     }
@@ -300,7 +304,7 @@ public class JobService {
 
         PageRequest pageable = PageRequest.of(page, size, sort);
 
-        return jobRepository.findByStatus("OPEN", pageable)
+        return jobRepository.findByStatusAndApplicationDeadlineGreaterThanEqual("OPEN", LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")), pageable)
                 .map(this::mapToResponse);
     }
 
@@ -351,7 +355,7 @@ public class JobService {
                     "Job title and application deadline are required.");
         }
 
-        if (request.getApplicationDeadline().isBefore(LocalDate.now())) {
+        if (request.getApplicationDeadline().isBefore(LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")))) {
             throw new IllegalArgumentException(
                     "Application deadline cannot be in the past.");
         }
@@ -431,3 +435,4 @@ public class JobService {
         );
     }
 }
+

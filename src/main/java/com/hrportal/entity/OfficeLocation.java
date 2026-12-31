@@ -36,7 +36,7 @@ public class OfficeLocation {
      * Maximum permitted distance from the office in metres.
      */
     @Column(nullable = false)
-    private Double allowedRadiusInMeters = 100.0;
+    private Double allowedRadiusInMeters = 200.0;
 
     @Column(nullable = false)
     private Boolean active = true;

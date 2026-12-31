@@ -14,6 +14,9 @@ import com.hrportal.entity.Notification;
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
 
+    List<Notification> findByRecipientEmailAndRecipientRoleOrderByCreatedAtDesc(String recipientEmail, String recipientRole);
+    List<Notification> findByRecipientEmailAndRecipientRoleAndIsReadFalseOrderByCreatedAtDesc(String recipientEmail, String recipientRole);
+    long countByRecipientEmailAndRecipientRoleAndIsReadFalse(String recipientEmail, String recipientRole);
     // Fetch all notifications for a specific recipient.
     List<Notification> findByRecipientEmailOrderByCreatedAtDesc(String recipientEmail);
 
@@ -23,3 +26,5 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     // Count unread notifications for a specific recipient.
     long countByRecipientEmailAndIsReadFalse(String recipientEmail);
 }
+
+

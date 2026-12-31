@@ -14,6 +14,8 @@ import com.hrportal.entity.Job;
 public interface JobRepository extends JpaRepository<Job, Long> {
 
     List<Job> findByStatus(String status);
+    List<Job> findByStatusAndApplicationDeadlineGreaterThanEqual(String status, java.time.LocalDate deadline);
+    Page<Job> findByStatusAndApplicationDeadlineGreaterThanEqual(String status, java.time.LocalDate deadline, Pageable pageable);
 
     List<Job> findByDepartmentIgnoreCase(String department);
 
@@ -26,3 +28,5 @@ public interface JobRepository extends JpaRepository<Job, Long> {
     // Get all jobs posted by a particular HR, including OPEN and CLOSED jobs.
     List<Job> findByHrUser_EmailOrderByCreatedAtDesc(String email);
 }
+
+

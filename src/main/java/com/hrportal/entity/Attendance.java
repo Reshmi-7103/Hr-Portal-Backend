@@ -67,6 +67,11 @@ public class Attendance {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "checkout_reminder_sent")
+    private Boolean checkoutReminderSent;
+    public Boolean getCheckoutReminderSent() { return checkoutReminderSent; }
+    public void setCheckoutReminderSent(Boolean sent) { checkoutReminderSent = sent; }
+
     public Attendance() {
     }
 
@@ -142,3 +147,4 @@ public class Attendance {
         this.createdAt = createdAt;
     }
 }
+

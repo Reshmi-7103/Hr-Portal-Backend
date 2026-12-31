@@ -131,6 +131,8 @@ public class SecurityConfig {
                     "/api/employee-auth/**"
                 ).permitAll()
 
+                .requestMatchers(HttpMethod.GET, "/api/jobs/my-jobs").hasRole("HR")
+
                 // Public job listing APIs.
                 .requestMatchers(HttpMethod.GET, "/api/jobs/**")
                 .permitAll()

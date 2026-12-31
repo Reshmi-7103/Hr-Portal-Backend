@@ -33,6 +33,8 @@ import com.hrportal.util.GeoLocationUtil;
 @Service
 public class AttendanceService {
 
+    private final NotificationService notifications;
+
     private final AttendanceRepository attendanceRepository;
     private final EmployeeRepository employeeRepository;
     private final OfficeLocationRepository officeLocationRepository;
@@ -59,7 +61,8 @@ public class AttendanceService {
             EmployeeRepository employeeRepository,
             OfficeLocationRepository officeLocationRepository,
             AttendanceLocationAuditService locationAuditService,
-            AttendanceCorrectionAuditRepository correctionAuditRepository) {
+            AttendanceCorrectionAuditRepository correctionAuditRepository, NotificationService notifications) {
+        this.notifications = notifications;
 
         this.attendanceRepository = attendanceRepository;
         this.employeeRepository = employeeRepository;
@@ -81,7 +84,7 @@ public class AttendanceService {
 
         double distance = validateGps(employee, office, request, null, "CHECK_IN");
 
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
 
         if (attendanceRepository
                 .existsByEmployee_IdAndAttendanceDate(employee.getId(), today)) {
@@ -92,7 +95,7 @@ public class AttendanceService {
         Attendance attendance = new Attendance();
         attendance.setEmployee(employee);
         attendance.setAttendanceDate(today);
-        attendance.setCheckInAt(LocalDateTime.now());
+        attendance.setCheckInAt(LocalDateTime.now(java.time.ZoneId.of("Asia/Kolkata")));
         attendance.setAttendanceStatus("IN_PROGRESS");
         attendance.setTotalWorkingMinutes(0);
 
@@ -125,7 +128,7 @@ public class AttendanceService {
 
         Attendance attendance = attendanceRepository
                 .findByEmployee_IdAndAttendanceDate(
-                        employee.getId(), LocalDate.now())
+                        employee.getId(), LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")))
                 .orElseThrow(() -> new IllegalStateException(
                         "Please check in before checking out."));
 
@@ -137,7 +140,7 @@ public class AttendanceService {
         double distance = validateGps(
                 employee, office, request, attendance, "CHECK_OUT");
 
-        LocalDateTime checkOutTime = LocalDateTime.now();
+        LocalDateTime checkOutTime = LocalDateTime.now(java.time.ZoneId.of("Asia/Kolkata"));
 
         if (checkOutTime.isBefore(attendance.getCheckInAt())) {
             throw new IllegalStateException(
@@ -178,7 +181,7 @@ public class AttendanceService {
 
         Attendance attendance = attendanceRepository
                 .findByEmployee_IdAndAttendanceDate(
-                        employee.getId(), LocalDate.now())
+                        employee.getId(), LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")))
                 .orElseThrow(() -> new IllegalArgumentException(
                         "No attendance record found for today."));
 
@@ -318,6 +321,8 @@ public class AttendanceService {
         audit.setNewStatus(saved.getAttendanceStatus());
 
         correctionAuditRepository.save(audit);
+        notifications.createNotification(saved.getEmployee().getEmail(), "EMPLOYEE", "Attendance Corrected",
+                "HR updated your attendance record for " + saved.getAttendanceDate() + ". Review your attendance history.", "ATTENDANCE");
 
         return mapToResponse(saved);
     }
@@ -369,7 +374,7 @@ private double validateGps(
     } else if (accuracy < 0) {
         failureReason = "GPS accuracy cannot be negative.";
     } else if (accuracy > maximumGpsAccuracyMeters) {
-        failureReason = "GPS accuracy is too low. Please try again outdoors.";
+        failureReason = String.format("GPS accuracy is %.0f m; maximum allowed is %.0f m. Enable precise location or retry outdoors.", accuracy, maximumGpsAccuracyMeters);
     } else {
         distance = GeoLocationUtil.calculateDistance(
                 latitude,
@@ -379,7 +384,7 @@ private double validateGps(
 
         if (distance > office.getAllowedRadiusInMeters()) {
             failureReason =
-                    "You are outside the permitted office attendance area.";
+                    String.format("You are %.0f m from the office; permitted radius is %.0f m.", distance, office.getAllowedRadiusInMeters());
         }
     }
 
@@ -472,3 +477,6 @@ private double validateGps(
                 attendance.getAttendanceStatus());
     }
 }
+
+
+

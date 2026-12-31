@@ -1,34 +1,22 @@
-
 package com.hrportal.service;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.stereotype.Service;
 
 import com.hrportal.entity.Candidate;
 import com.hrportal.entity.Job;
+import org.springframework.stereotype.Service;
 
 @Service
 public class ApplicationEmailService {
 
-    private static final Logger logger =
-            LoggerFactory.getLogger(ApplicationEmailService.class);
+    private final NotificationService notifications;
 
-    private final JavaMailSender mailSender;
-
-    public ApplicationEmailService(JavaMailSender mailSender) {
-        this.mailSender = mailSender;
+    public ApplicationEmailService(NotificationService notifications) {
+        this.notifications = notifications;
     }
 
-    // Email sent when a candidate successfully applies for a job.
+    // Send a detailed candidate email and a short portal notification.
     public void sendApplicationConfirmation(Candidate candidate, Job job) {
 
-        String subject = "HR Portal - Application Submitted Successfully";
-
-        String body =
+        String emailBody =
                 "Hello " + candidate.getFullName() + ",\n\n"
                 + "Your job application has been submitted successfully!\n\n"
                 + "Job Details:\n"
@@ -37,50 +25,55 @@ public class ApplicationEmailService {
                 + "Location: " + job.getLocation() + "\n\n"
                 + "Your application status is: APPLIED\n\n"
                 + "You can log in to HR Portal to track your application status.\n\n"
-                + "Thank you for applying!\n\n"
-                + "Regards,\nHR Portal Team";
+                + "Thank you for applying!";
 
-        sendEmail(candidate.getEmail(), subject, body);
+        notifications.createNotification(
+                candidate.getEmail(), "CANDIDATE",
+                "Application Submitted",
+                "Your application for " + job.getJobTitle()
+                        + " has been received. Track the status in HR Portal.",
+                "APPLICATION", "Application Submitted Successfully", emailBody);
+
+        if (job.getHrUser() != null) {
+            String hrEmailBody =
+                    "Hello HR Team,\n\n"
+                    + "A new application has been submitted.\n\n"
+                    + "Candidate: " + candidate.getFullName() + "\n"
+                    + "Job Title: " + job.getJobTitle() + "\n"
+                    + "Department: " + job.getDepartment() + "\n"
+                    + "Location: " + job.getLocation() + "\n"
+                    + "Application Status: APPLIED\n\n"
+                    + "Please log in to HR Portal to review the application.";
+
+            notifications.createNotification(
+                    job.getHrUser().getEmail(), "HR",
+                    "New Job Application",
+                    "A candidate applied for " + job.getJobTitle()
+                            + ". Please review in HR Portal.",
+                    "APPLICATION", "New Job Application", hrEmailBody);
+        }
     }
 
-    // Email sent whenever HR updates the application status.
+    // Send a detailed email whenever HR updates application status.
     public void sendApplicationStatusUpdate(
-            Candidate candidate,
-            Job job,
-            String newStatus) {
+            Candidate candidate, Job job, String newStatus) {
 
-        String subject = "HR Portal - Application Status Update";
-
-        String body =
+        String emailBody =
                 "Hello " + candidate.getFullName() + ",\n\n"
                 + "There is an update regarding your job application.\n\n"
                 + "Job Title: " + job.getJobTitle() + "\n"
                 + "Department: " + job.getDepartment() + "\n"
                 + "Current Application Status: " + newStatus + "\n\n"
-                + "Please log in to HR Portal to view your application details.\n\n"
-                + "Regards,\nHR Portal Team";
+                + "Please log in to HR Portal to view your application details.";
 
-        sendEmail(candidate.getEmail(), subject, body);
-    }
-
-    private void sendEmail(String recipient, String subject, String body) {
-
-        try {
-            SimpleMailMessage message = new SimpleMailMessage();
-
-            message.setTo(recipient);
-            message.setSubject(subject);
-            message.setText(body);
-
-            mailSender.send(message);
-
-        } catch (MailException exception) {
-            // Email failure should not cancel a successfully saved application.
-            logger.error(
-                    "Unable to send application email to {}: {}",
-                    recipient,
-                    exception.getMessage()
-            );
-        }
+        notifications.createNotification(
+                candidate.getEmail(), "CANDIDATE",
+                "Application Status Update",
+                "Your application for " + job.getJobTitle()
+                        + " is now " + newStatus + ". Log in to view the details.",
+                "APPLICATION", "Application Status Update", emailBody);
     }
 }
+
+
+

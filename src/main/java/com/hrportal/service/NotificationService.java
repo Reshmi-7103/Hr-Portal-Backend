@@ -1,4 +1,3 @@
-
 package com.hrportal.service;
 
 import java.util.List;
@@ -17,24 +16,46 @@ import com.hrportal.repository.NotificationRepository;
 @Service
 public class NotificationService {
 
+    private final PortalMailService portalMailService;
+
     private final NotificationRepository notificationRepository;
 
     /**
      * Constructor injection for notification repository.
      */
-    public NotificationService(NotificationRepository notificationRepository) {
+    public NotificationService(NotificationRepository notificationRepository, PortalMailService portalMailService) {
+        this.portalMailService = portalMailService;
         this.notificationRepository = notificationRepository;
     }
 
     /**
      * Creates and saves a notification for a recipient.
      */
+    @Transactional
     public NotificationResponse createNotification(
             String recipientEmail,
             String recipientRole,
             String title,
             String message,
             String notificationType) {
+
+        return createNotification(recipientEmail, recipientRole, title, message,
+                notificationType, title, message);
+    }
+
+    /**
+     * Saves a short portal notification and sends a separate detailed email.
+     * Existing callers can continue using the five-argument method.
+     */
+    @Transactional
+    public NotificationResponse createNotification(
+            String recipientEmail,
+            String recipientRole,
+            String title,
+            String message,
+            String notificationType,
+            String emailTitle,
+            String emailBody) {
 
         if (recipientEmail == null || recipientEmail.isBlank()) {
             throw new IllegalArgumentException("Recipient email is required.");
@@ -66,6 +87,7 @@ public class NotificationService {
         notification.setRead(false);
 
         Notification savedNotification = notificationRepository.save(notification);
+        portalMailService.sendAfterCommit(recipientEmail, emailTitle, emailBody);
 
         return mapToResponse(savedNotification);
     }
@@ -74,13 +96,13 @@ public class NotificationService {
      * Returns all notifications belonging to the logged-in user.
      */
     @Transactional(readOnly = true)
-    public List<NotificationResponse> getMyNotifications(String recipientEmail) {
+    public List<NotificationResponse> getMyNotifications(String recipientEmail, String recipientRole) {
 
         validateRecipientEmail(recipientEmail);
 
         return notificationRepository
-                .findByRecipientEmailOrderByCreatedAtDesc(
-                        recipientEmail.trim().toLowerCase())
+                .findByRecipientEmailAndRecipientRoleOrderByCreatedAtDesc(
+                        recipientEmail.trim().toLowerCase(), recipientRole)
                 .stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
@@ -90,13 +112,13 @@ public class NotificationService {
      * Returns unread notifications belonging to the logged-in user.
      */
     @Transactional(readOnly = true)
-    public List<NotificationResponse> getUnreadNotifications(String recipientEmail) {
+    public List<NotificationResponse> getUnreadNotifications(String recipientEmail, String recipientRole) {
 
         validateRecipientEmail(recipientEmail);
 
         return notificationRepository
-                .findByRecipientEmailAndIsReadFalseOrderByCreatedAtDesc(
-                        recipientEmail.trim().toLowerCase())
+                .findByRecipientEmailAndRecipientRoleAndIsReadFalseOrderByCreatedAtDesc(
+                        recipientEmail.trim().toLowerCase(), recipientRole)
                 .stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
@@ -106,12 +128,12 @@ public class NotificationService {
      * Returns the unread notification count for the logged-in user.
      */
     @Transactional(readOnly = true)
-    public long getUnreadCount(String recipientEmail) {
+    public long getUnreadCount(String recipientEmail, String recipientRole) {
 
         validateRecipientEmail(recipientEmail);
 
-        return notificationRepository.countByRecipientEmailAndIsReadFalse(
-                recipientEmail.trim().toLowerCase());
+        return notificationRepository.countByRecipientEmailAndRecipientRoleAndIsReadFalse(
+                recipientEmail.trim().toLowerCase(), recipientRole);
     }
 
     /**
@@ -120,7 +142,7 @@ public class NotificationService {
     @Transactional
     public NotificationResponse markAsRead(
             Long notificationId,
-            String recipientEmail) {
+            String recipientEmail, String recipientRole) {
 
         validateRecipientEmail(recipientEmail);
 
@@ -133,7 +155,7 @@ public class NotificationService {
                         "Notification not found."));
 
         if (!notification.getRecipientEmail()
-                .equalsIgnoreCase(recipientEmail.trim())) {
+                .equalsIgnoreCase(recipientEmail.trim()) || !notification.getRecipientRole().equalsIgnoreCase(recipientRole)) {
             throw new IllegalStateException(
                     "You are not authorized to access this notification.");
         }
@@ -150,7 +172,7 @@ public class NotificationService {
      * Deletes a notification after verifying its ownership.
      */
     @Transactional
-    public void deleteNotification(Long notificationId, String recipientEmail) {
+    public void deleteNotification(Long notificationId, String recipientEmail, String recipientRole) {
 
         validateRecipientEmail(recipientEmail);
 
@@ -163,7 +185,7 @@ public class NotificationService {
                         "Notification not found."));
 
         if (!notification.getRecipientEmail()
-                .equalsIgnoreCase(recipientEmail.trim())) {
+                .equalsIgnoreCase(recipientEmail.trim()) || !notification.getRecipientRole().equalsIgnoreCase(recipientRole)) {
             throw new IllegalStateException(
                     "You are not authorized to delete this notification.");
         }
@@ -198,3 +220,7 @@ public class NotificationService {
         return response;
     }
 }
+
+
+
+

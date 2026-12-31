@@ -43,7 +43,7 @@ public class NotificationController {
         String recipientEmail = authentication.getName();
 
         List<NotificationResponse> notifications =
-                notificationService.getMyNotifications(recipientEmail);
+                notificationService.getMyNotifications(recipientEmail, role(authentication));
 
         return ResponseEntity.ok(notifications);
     }
@@ -58,7 +58,7 @@ public class NotificationController {
         String recipientEmail = authentication.getName();
 
         List<NotificationResponse> notifications =
-                notificationService.getUnreadNotifications(recipientEmail);
+                notificationService.getUnreadNotifications(recipientEmail, role(authentication));
 
         return ResponseEntity.ok(notifications);
     }
@@ -72,7 +72,7 @@ public class NotificationController {
 
         String recipientEmail = authentication.getName();
 
-        long count = notificationService.getUnreadCount(recipientEmail);
+        long count = notificationService.getUnreadCount(recipientEmail, role(authentication));
 
         return ResponseEntity.ok(count);
     }
@@ -88,7 +88,7 @@ public class NotificationController {
         String recipientEmail = authentication.getName();
 
         NotificationResponse response =
-                notificationService.markAsRead(notificationId, recipientEmail);
+                notificationService.markAsRead(notificationId, recipientEmail, role(authentication));
 
         return ResponseEntity.ok(response);
     }
@@ -104,8 +104,15 @@ public class NotificationController {
         String recipientEmail = authentication.getName();
 
         notificationService.deleteNotification(
-                notificationId, recipientEmail);
+                notificationId, recipientEmail, role(authentication));
 
         return ResponseEntity.noContent().build();
     }
+    private String role(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .map(a -> a.getAuthority())
+                .filter(a -> a.startsWith("ROLE_"))
+                .findFirst().orElseThrow().substring(5);
+    }
 }
+

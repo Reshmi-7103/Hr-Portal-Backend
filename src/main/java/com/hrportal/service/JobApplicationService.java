@@ -93,8 +93,8 @@ public class JobApplicationService {
                     "This job is not accepting applications.");
         }
 
-        if (job.getApplicationDeadline() != null
-                && job.getApplicationDeadline().isBefore(LocalDate.now())) {
+        if (job.getApplicationDeadline() == null
+                || job.getApplicationDeadline().isBefore(LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")))) {
             throw new IllegalStateException(
                     "The application deadline has passed.");
         }
@@ -569,3 +569,5 @@ public class JobApplicationService {
                 .collect(Collectors.joining(", "));
     }
 }
+
+

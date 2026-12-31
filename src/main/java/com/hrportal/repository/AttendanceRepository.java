@@ -14,6 +14,13 @@ import com.hrportal.entity.Attendance;
  */
 @Repository
 public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
+    @org.springframework.data.jpa.repository.Query("select a from Attendance a join fetch a.employee where a.attendanceDate = :day and a.checkInAt is not null and a.checkOutAt is null and (a.checkoutReminderSent is null or a.checkoutReminderSent = false)")
+    List<Attendance> findPendingCheckoutReminders(@org.springframework.data.repository.query.Param("day") LocalDate day);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("update Attendance a set a.checkoutReminderSent = true where a.id = :id and a.checkOutAt is null and (a.checkoutReminderSent is null or a.checkoutReminderSent = false)")
+    int claimCheckoutReminder(@org.springframework.data.repository.query.Param("id") Long id);
+
 
     /**
      * Finds an employee's attendance record for a particular date.
@@ -57,3 +64,4 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
             LocalDate startDate,
             LocalDate endDate);
 }
+

@@ -20,6 +20,8 @@ import com.hrportal.repository.SuperAdminRepository;
 @Service
 public class HrRegistrationService {
 
+    private final NotificationService notifications;
+
     private final HrRegistrationDraftRepository draftRepository;
     private final HrUserRepository hrUserRepository;
     private final SuperAdminRepository superAdminRepository;
@@ -33,7 +35,8 @@ public class HrRegistrationService {
             SuperAdminRepository superAdminRepository,
             OtpVerificationRepository otpRepository,
             PasswordEncoder passwordEncoder,
-            OtpService otpService) {
+            OtpService otpService, NotificationService notifications) {
+        this.notifications = notifications;
 
         this.draftRepository = draftRepository;
         this.hrUserRepository = hrUserRepository;
@@ -195,6 +198,10 @@ public class HrRegistrationService {
         draftRepository.deleteByEmail(email);
         otpRepository.deleteByEmail(email);
 
+        for (var admin : superAdminRepository.findAll()) {
+            notifications.createNotification(admin.getEmail(), "SUPER_ADMIN", "New HR Registration",
+                    savedHr.getName() + " has submitted an HR registration. Please review the request in HR Portal.", "HR_REGISTRATION");
+        }
         return savedHr;
     }
 }
